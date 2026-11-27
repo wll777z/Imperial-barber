@@ -1,4 +1,4 @@
 :HL["/Imperial-barber/_next/static/chunks/1pzhq3ldh3f2y.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"zzTyAg59oXXaggYHVV2mG","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"cWcpEkBCqJ5H4di34DcVO","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
