@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 export default function HeroVisual({
   image,
@@ -10,38 +9,71 @@ export default function HeroVisual({
   image: string;
   logo?: boolean;
 }) {
-  const [paused, setPaused] = useState(false);
-  const subject = logo ? "logo" : "foto";
-  const label = paused
-    ? `Ativar animação da ${subject}`
-    : `Pausar animação da ${subject}`;
+  const visual = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = visual.current;
+    const frame = element?.parentElement;
+    if (!element || !frame) return;
+
+    const motion = window.matchMedia(
+      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    );
+    let bounds: DOMRect | undefined;
+    let request = 0;
+
+    const tilt = (event: PointerEvent) => {
+      if (!motion.matches || event.pointerType === "touch") return;
+      const rect = (bounds ??= frame.getBoundingClientRect());
+      if (!rect.width || !rect.height) return;
+
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+
+      cancelAnimationFrame(request);
+      request = requestAnimationFrame(() => {
+        element.style.transform = `perspective(1000px) rotateX(${-y * 9}deg) rotateY(${x * 11}deg) translate3d(${x * 12}px, ${y * 9}px, 0)`;
+      });
+    };
+
+    const reset = () => {
+      if (!bounds) return;
+      cancelAnimationFrame(request);
+      bounds = undefined;
+      element.style.removeProperty("transform");
+    };
+
+    frame.addEventListener("pointermove", tilt, { passive: true });
+    frame.addEventListener("pointerleave", reset);
+    window.addEventListener("scroll", reset, { passive: true });
+    window.addEventListener("resize", reset);
+    motion.addEventListener("change", reset);
+
+    return () => {
+      reset();
+      frame.removeEventListener("pointermove", tilt);
+      frame.removeEventListener("pointerleave", reset);
+      window.removeEventListener("scroll", reset);
+      window.removeEventListener("resize", reset);
+      motion.removeEventListener("change", reset);
+    };
+  }, []);
 
   return (
-    <>
-      <div
-        className={`hero-visual${logo ? " hero-visual-logo" : ""}${paused ? " is-paused" : ""}`}
-      >
-        <img
-          className={`hero-photo${logo ? " hero-logo" : image === "/images/barbearia/hero-degrade.webp" ? " hero-photo-original" : ""}`}
-          src={image}
-          alt={
-            logo
-              ? "Imperial Barber — brasão dourado com J"
-              : "Cuidado e precisão no corte em uma barbearia premium"
-          }
-          fetchPriority="high"
-        />
-      </div>
-      <button
-        type="button"
-        className="hero-motion-toggle"
-        aria-label={label}
-        aria-pressed={paused}
-        title={label}
-        onClick={() => setPaused((value) => !value)}
-      >
-        {paused ? <Play size={15} /> : <Pause size={15} />}
-      </button>
-    </>
+    <div
+      ref={visual}
+      className={`hero-visual${logo ? " hero-visual-logo" : ""}`}
+    >
+      <img
+        className={`hero-photo${logo ? " hero-logo" : image === "/images/barbearia/hero-degrade.webp" ? " hero-photo-original" : ""}`}
+        src={image}
+        alt={
+          logo
+            ? "Imperial Barber — brasão dourado com J"
+            : "Imagem de apresentação da Imperial Barber"
+        }
+        fetchPriority="high"
+      />
+    </div>
   );
 }

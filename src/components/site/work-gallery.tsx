@@ -46,7 +46,7 @@ export default function WorkGallery({
       aria-labelledby={headingId}
     >
       <div className="container">
-        <div className="section-heading">
+        <div className="section-heading" data-reveal>
           <div>
             <p className="eyebrow">A ASSINATURA DO NOSSO CUIDADO</p>
             <h2 id={headingId}>Nossos Trabalhos</h2>
@@ -79,7 +79,7 @@ export default function WorkGallery({
             ? `${shown.length} ${shown.length === 1 ? "trabalho" : "trabalhos"}`
             : "Novas fotografias em breve."}
         </div>
-        <div className="work-grid">
+        <div className="work-grid" data-reveal data-reveal-sequence>
           {shown.map((photo) => (
             <figure key={photo.id} className="work-card">
               <button
@@ -110,7 +110,9 @@ export default function WorkGallery({
             </figure>
           ))}
         </div>
-        <div className="work-booking">{children}</div>
+        <div className="work-booking" data-reveal>
+          {children}
+        </div>
       </div>
       {selected && (
         <dialog
