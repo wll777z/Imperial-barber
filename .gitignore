@@ -1,9 +1,0 @@
-node_modules/
-.next/
-.env*
-!.env.example
-.superpowers/
-playwright-report/
-test-results/
-coverage/
-*.tsbuildinfo
