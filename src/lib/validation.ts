@@ -10,15 +10,25 @@ export const customerSchema = z
     email: z.union([z.email(), z.literal("")]).optional(),
   })
   .strict();
+const serviceIds = z
+  .array(z.uuid())
+  .min(1)
+  .max(8)
+  .refine((ids) => new Set(ids).size === ids.length);
+const requestKey = z.string().regex(/^[a-f0-9]{64}$/);
 export const bookingSchema = z
   .object({
-    serviceId: z.uuid(),
+    serviceId: z.uuid().optional(),
+    serviceIds: serviceIds.optional(),
+    notes: z.string().trim().max(500).optional(),
+    requestKey: requestKey.optional(),
     professionalId: z.uuid().nullable(),
     startsAt: z.iso.datetime({ offset: true }),
     customer: customerSchema,
     consent: z.literal(true),
   })
-  .strict();
+  .strict()
+  .refine((value) => Boolean(value.serviceId) !== Boolean(value.serviceIds));
 export const manageSchema = z
   .object({
     token: z.string().regex(/^[a-f0-9]{64}$/),
@@ -34,9 +44,10 @@ export const manageSchema = z
   );
 export const slotSchema = z
   .object({
-    serviceId: z.uuid(),
+    serviceIds,
     professionalId: z.uuid().nullable(),
     date: z.iso.date(),
+    days: z.coerce.number().int().min(1).max(31),
   })
   .strict();
 export const imageUrlSchema = z

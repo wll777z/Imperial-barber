@@ -144,6 +144,9 @@ test("catalog selection opens booking with the chosen service", async ({
   ).toBeVisible();
   await catalog.getByRole("button", { name: "Reservar horário" }).click();
   await expect(
-    page.getByRole("dialog").getByRole("radio", { name: /^Barba / }),
+    page.getByRole("dialog").getByRole("checkbox", { name: /^Barba / }),
   ).toBeChecked();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: /^Corte masculino/ }).check();
+  await expect(dialog.getByText(/2 serviço\(s\) · 50 min/)).toBeVisible();
 });

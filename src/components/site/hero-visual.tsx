@@ -32,6 +32,8 @@ export default function HeroVisual({
 
       cancelAnimationFrame(request);
       request = requestAnimationFrame(() => {
+        frame.style.setProperty("--glow-x", 50 + x * 55 + "%");
+        frame.style.setProperty("--glow-y", 50 + y * 55 + "%");
         element.style.transform = `perspective(1000px) rotateX(${-y * 9}deg) rotateY(${x * 11}deg) translate3d(${x * 12}px, ${y * 9}px, 0)`;
       });
     };
@@ -41,6 +43,8 @@ export default function HeroVisual({
       cancelAnimationFrame(request);
       bounds = undefined;
       element.style.removeProperty("transform");
+      frame.style.removeProperty("--glow-x");
+      frame.style.removeProperty("--glow-y");
     };
 
     frame.addEventListener("pointermove", tilt, { passive: true });

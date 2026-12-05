@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { randomBytes } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeAll, afterAll, beforeEach, describe, it, expect } from "vitest";
 const pool = new Pool({
@@ -9,6 +10,7 @@ const pool = new Pool({
 const sid = "11111111-1111-4111-8111-111111111111",
   pid = "22222222-2222-4222-8222-222222222222";
 let start: string;
+let calls = 0;
 const input = (at = start) => ({
   serviceId: sid,
   professionalId: pid,
@@ -19,7 +21,7 @@ const input = (at = start) => ({
 const book = async (at = start, professionalId: string | null = pid) =>
   pool.query("select create_booking($1,$2) b", [
     { ...input(at), professionalId },
-    "a".repeat(64),
+    calls++ === 0 ? "a".repeat(64) : randomBytes(32).toString("hex"),
   ]);
 beforeAll(async () => {
   const name = await pool.query("select current_database() n");
@@ -43,6 +45,7 @@ beforeAll(async () => {
 });
 afterAll(() => pool.end());
 beforeEach(async () => {
+  calls = 0;
   await pool.query(
     `truncate bookings,customers,working_hours,schedule_blocks,professional_services,professionals,services,admin_users,request_limits cascade`,
   );
@@ -353,5 +356,133 @@ describe("booking database behavior", () => {
         );
         expect(r.rows[0].allowed, role + ":" + signature).toBe(false);
       }
+  });
+});
+
+describe("combined services", () => {
+  const second = "44444444-4444-4444-8444-444444444444";
+  const date = () => start.slice(0, 10);
+  const plus = (minutes: number) =>
+    new Date(Date.parse(start) + minutes * 60_000).toISOString();
+  const combined = () => {
+    const { serviceId: _, ...base } = input();
+    return {
+      ...base,
+      serviceIds: [sid, second],
+      notes: "Sem máquina no topo.",
+    };
+  };
+
+  beforeEach(async () => {
+    await pool.query(
+      "insert into services(id,name,price_cents,duration_minutes) values($1,'Barba',2500,30)",
+      [second],
+    );
+    await pool.query("insert into professional_services values($1,$2)", [
+      pid,
+      second,
+    ]);
+  });
+
+  it("books the full 60 minutes and blocks intermediate slots for that barber", async () => {
+    const { rows } = await pool.query(
+      "select create_booking($1,$2) as booking",
+      [combined(), "d".repeat(64)],
+    );
+    expect(rows[0].booking).toMatchObject({
+      serviceName: "Corte + Barba",
+      durationMinutes: 60,
+      priceCents: 6500,
+      notes: "Sem máquina no topo.",
+      services: [{ id: sid }, { id: second }],
+    });
+    const { rows: availability } = await pool.query(
+      "select list_service_slots($1,$2,$3,1) as slots",
+      [[sid, second], pid, date()],
+    );
+    const slots = availability[0].slots.map((x: { startsAt: string }) =>
+      new Date(x.startsAt).toISOString(),
+    );
+    expect(slots).not.toContain(start);
+    expect(slots).not.toContain(plus(30));
+    expect(slots).toContain(plus(60));
+    await expect(book(plus(30))).rejects.toThrow("CONFLICT");
+    await expect(book(plus(60))).resolves.toBeTruthy();
+  });
+
+  it("requires the same barber to offer every service", async () => {
+    await pool.query(
+      "delete from professional_services where professional_id=$1 and service_id=$2",
+      [pid, second],
+    );
+    const { rows } = await pool.query(
+      "select list_service_slots($1,null,$2,31) as dates",
+      [[sid, second], date()],
+    );
+    expect(rows[0].dates).toEqual([]);
+    await expect(
+      pool.query("select create_booking($1,$2)", [combined(), "d".repeat(64)]),
+    ).rejects.toThrow("CONFLICT");
+  });
+
+  it("omits closed and blocked days from the calendar", async () => {
+    await pool.query(
+      "delete from working_hours where weekday=extract(dow from $1::date)",
+      [date()],
+    );
+    const { rows } = await pool.query(
+      "select list_service_slots($1,$2,$3,2) as dates",
+      [[sid, second], pid, date()],
+    );
+    expect(rows[0].dates).not.toContain(date());
+    expect(rows[0].dates).toHaveLength(1);
+    await pool.query(
+      "insert into schedule_blocks(professional_id,starts_at,ends_at) values($1,$2,$3)",
+      [pid, plus(23 * 60), plus(36 * 60)],
+    );
+    const blocked = await pool.query(
+      "select list_service_slots($1,$2,$3,2) as dates",
+      [[sid, second], pid, date()],
+    );
+    expect(blocked.rows[0].dates).toEqual([]);
+  });
+
+  it("retries the same request once and rejects reuse for a different order", async () => {
+    const make = (p = combined()) =>
+      pool.query("select create_booking($1,$2) as booking", [
+        p,
+        "d".repeat(64),
+      ]);
+    const [a, b] = await Promise.all([make(), make()]);
+    expect(a.rows[0].booking.id).toEqual(b.rows[0].booking.id);
+    expect(
+      (await pool.query("select count(*) from bookings")).rows[0].count,
+    ).toBe("1");
+    await expect(make({ ...combined(), notes: "Alterada" })).rejects.toThrow(
+      "CONFLICT",
+    );
+  });
+
+  it("rejects public roles on availability and weekly admin RPCs", async () => {
+    const { rows } = await pool.query(`select
+      has_function_privilege('anon','list_service_slots(uuid[],uuid,date,int)','EXECUTE') as anon_slots,
+      has_function_privilege('authenticated','list_service_slots(uuid[],uuid,date,int)','EXECUTE') as user_slots,
+      has_function_privilege('anon','admin_list_booking_range(date,uuid,uuid,text,int,int)','EXECUTE') as anon_agenda`);
+    expect(rows[0]).toEqual({
+      anon_slots: false,
+      user_slots: false,
+      anon_agenda: false,
+    });
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await c.query("set local role authenticated");
+      await expect(
+        c.query("select admin_list_booking_range(null,null,null,null,0,7)"),
+      ).rejects.toThrow("UNAUTHORIZED");
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
   });
 });

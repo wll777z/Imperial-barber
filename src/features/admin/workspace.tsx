@@ -15,6 +15,7 @@ import {
   formatAppointment,
   formatTime,
   todaySP,
+  startOfWeek,
 } from "@/lib/format";
 import { useAdmin, Feedback, EditorDialog, SaveButton } from "./ui";
 import { adminRequest } from "./client";
@@ -99,6 +100,7 @@ function Dashboard() {
     customers: number;
     services: number;
     revenue: number;
+    forecast?: { day: number; week: number; month: number };
     next: BookingView[];
     chart: { date: string; count: number }[];
   }>("overview");
@@ -113,7 +115,21 @@ function Dashboard() {
               [CalendarDays, "Agendamentos hoje", data.today],
               [Users, "Clientes únicos", data.customers],
               [Scissors, "Serviços ativos", data.services],
-              [Wallet, "Faturamento estimado · mês", formatMoney(data.revenue)],
+              [
+                Wallet,
+                "Faturamento previsto · dia",
+                formatMoney(data.forecast?.day ?? 0),
+              ],
+              [
+                Wallet,
+                "Faturamento previsto · semana",
+                formatMoney(data.forecast?.week ?? 0),
+              ],
+              [
+                Wallet,
+                "Faturamento previsto · mês",
+                formatMoney(data.forecast?.month ?? 0),
+              ],
             ].map(([Icon, label, value]) => {
               const I = Icon as typeof Users;
               return (
@@ -293,6 +309,7 @@ export function BookingTable({
 }
 function Agenda() {
   const [date, setDate] = useState(todaySP());
+  const [period, setPeriod] = useState<"1" | "7">("1");
   const [pro, setPro] = useState("");
   const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);
@@ -302,7 +319,7 @@ function Agenda() {
     items: BookingView[];
     total: number;
   }>(
-    `bookings?date=${date}&professionalId=${pro}&status=${status}&offset=${offset}`,
+    `bookings?date=${date}&days=${period}&professionalId=${pro}&status=${status}&offset=${offset}`,
   );
   const { data: pros } = useAdmin<RawProfessional[]>("professionals");
   return (
@@ -310,15 +327,35 @@ function Agenda() {
       <div className="admin-toolbar">
         <div className="filters">
           <label>
-            Data
+            {period === "7" ? "Início da semana" : "Data"}
             <input
               type="date"
               value={date}
               onChange={(e) => {
-                setDate(e.target.value);
+                if (e.target.value)
+                  setDate(
+                    period === "7"
+                      ? startOfWeek(e.target.value)
+                      : e.target.value,
+                  );
                 setOffset(0);
               }}
             />
+          </label>
+          <label>
+            Visualização
+            <select
+              value={period}
+              onChange={(e) => {
+                const next = e.target.value === "7" ? "7" : "1";
+                setPeriod(next);
+                if (next === "7") setDate(startOfWeek(date));
+                setOffset(0);
+              }}
+            >
+              <option value="1">Diária</option>
+              <option value="7">Semanal</option>
+            </select>
           </label>
           <label>
             Profissional
@@ -415,6 +452,7 @@ function BookingEditor({
           {formatAppointment(b.startsAt)} · {formatMoney(b.priceCents)}
         </p>
         {b.customerEmail && <p>{b.customerEmail}</p>}
+        {b.notes && <p>Observações · {b.notes}</p>}
       </div>
       <form
         onSubmit={async (e) => {

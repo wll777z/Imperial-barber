@@ -13,7 +13,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-O site abre na porta 3000; `/admin` é o painel. Sem Supabase configurado, o site mostra o catálogo visual demonstrativo e informa que a agenda está indisponível. Nenhuma reserva é simulada como salva. Em um Supabase local, o site identifica o ambiente de demonstração.
+O site abre na porta 3000. `/agendar` abre a agenda e `/admin` é o painel. A [integração da agenda](docs/agendamento-imperial.md) descreve publicação, configuração do logo e ativação. Sem Supabase configurado, o site mostra o catálogo visual demonstrativo e informa que a agenda está indisponível. Nenhuma reserva é simulada como salva. Em um Supabase local, o site identifica o ambiente de demonstração.
 
 Para produção: `npm run build` e `npm start`. Veja [publicação e operação](docs/deployment.md) para migrações, administrador e segurança. O repositório não contém senhas padrão, usuário administrador de produção ou segredos.
 
@@ -21,8 +21,8 @@ Para produção: `npm run build` e `npm start`. Veja [publicação e operação]
 
 - Site com identidade Imperial, hero, benefícios, serviços, equipe, depoimentos opcionais, localização e contatos.
 - Foto principal com efeito de profundidade 3D e movimento de câmera em CSS, controle de pausa e respeito à preferência por movimento reduzido. A imagem continua editável pelo painel; não requer vídeo ou biblioteca 3D.
-- Agendamento em quatro etapas: serviço, profissional, data/hora e confirmação. O servidor valida novamente a disponibilidade, sem confiar no preço ou duração enviados pelo navegador.
-- Link privado para consultar, cancelar e remarcar a reserva. Guarde o link: não há envio automático de mensagens.
+- Agendamento em cinco etapas: serviços, profissional, data/hora, identificação e confirmação. O cliente pode combinar serviços para o mesmo profissional. O servidor valida novamente a disponibilidade, sem confiar no preço ou duração enviados pelo navegador.
+- Link privado para consultar, cancelar e remarcar a reserva, comprovante para compartilhar pelo WhatsApp configurado e arquivo de calendário.
 - Login administrativo, resumo com métricas reais, agenda, criação manual, status, clientes/histórico, serviços, equipe, jornadas, pausas, bloqueios, fotos e conteúdo editável.
 - Preços em centavos, histórico de serviço/profissional/preço/duração, fuso America/Sao_Paulo, proteção transacional contra intervalos sobrepostos, RLS, limites persistentes e uploads de imagens validados.
 

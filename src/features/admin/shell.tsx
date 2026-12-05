@@ -29,9 +29,11 @@ const links = [
 export default function Shell({
   children,
   email,
+  logoUrl,
 }: {
   children: React.ReactNode;
   email: string;
+  logoUrl: string;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -39,7 +41,7 @@ export default function Shell({
   return (
     <div className="admin-shell">
       <aside className={`admin-sidebar ${open ? "open" : ""}`}>
-        <Brand />
+        <Brand logoUrl={logoUrl} />
         <button
           className="icon-button sidebar-close"
           onClick={() => setOpen(false)}

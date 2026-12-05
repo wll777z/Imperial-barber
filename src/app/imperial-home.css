@@ -824,3 +824,7 @@
     backdrop-filter: none;
   }
 }
+
+.imperial-home .hero-with-logo .hero-art{isolation:isolate;position:relative}
+.imperial-home .hero-with-logo .hero-art::before{content:"";position:absolute;inset:4% 0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at var(--glow-x,50%) var(--glow-y,50%), #866334 0%, #44301c 34%, #18130f65 65%, transparent 77%)}
+.imperial-home .hero-with-logo .hero-art::after{content:"";position:absolute;inset:20% 18%;z-index:-1;pointer-events:none;border:1px solid #dbb46e55;border-radius:28%;transform:rotate(-12deg)}
