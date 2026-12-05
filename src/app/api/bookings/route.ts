@@ -7,9 +7,10 @@ export async function POST(r: Request) {
     const p = bookingSchema.parse(await readJson(r));
     await limitRequest(r, "create", 10);
     await limitRequest(r, "phone", 5, hashToken(p.customer.phone));
-    const token = newToken();
+    const { requestKey, ...input } = p;
+    const token = requestKey || newToken();
     const b = await rpc("create_booking", {
-      p_input: p,
+      p_input: input,
       p_token_hash: hashToken(token),
     });
     return ok({ ...b, managementToken: token });

@@ -5,9 +5,10 @@ export default function Privacy() {
       <Brand />
       <h1>Privacidade e agendamento</h1>
       <p>
-        Usamos nome e telefone, e email quando informado, para identificar,
-        organizar e atender seu agendamento. Não solicitamos dados de cartão nem
-        compartilhamos seus contatos para publicidade.
+        Usamos nome, telefone e as observações que você optar por enviar para
+        identificar, organizar e atender seu agendamento. Reservas anteriores
+        podem incluir email. Não solicitamos dados de cartão nem compartilhamos
+        seus contatos para publicidade.
       </p>
       <p>
         Somente administradores autorizados da Imperial Barber acessam os dados

@@ -1,15 +1,15 @@
+const officialLogo = "/images/barbearia/IMG_3863.png";
+
 export default function Brand({
   small = false,
-  logoUrl = "",
+  logoUrl = officialLogo,
 }: {
   small?: boolean;
   logoUrl?: string;
 }) {
-  const official =
-    !logoUrl ||
-    ["/images/imperial-j-crest.png", "/images/barbearia/IMG_3863.png"].includes(
-      logoUrl,
-    );
+  const official = ["/images/imperial-j-crest.png", officialLogo].includes(
+    logoUrl,
+  );
   return (
     <a
       href="/"
@@ -18,7 +18,9 @@ export default function Brand({
     >
       <span className="brand-logo-frame">
         <img
-          src={official ? "/images/barbearia/IMG_3863.png" : logoUrl}
+          src={
+            official ? officialLogo : logoUrl || "/images/imperial-symbol.svg"
+          }
           alt="Imperial Barber"
           width={1254}
           height={1254}

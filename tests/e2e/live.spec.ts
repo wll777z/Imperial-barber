@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -14,9 +14,11 @@ const credentials = JSON.parse(
   readFileSync(".superpowers/local/admin.json", "utf8"),
 );
 const sid = randomUUID(),
+  sidExtra = randomUUID(),
   pid = randomUUID(),
   suffix = sid.slice(0, 5),
-  serviceName = `Corte teste ${suffix}`;
+  serviceName = `Corte teste ${suffix}`,
+  extraName = `Barba teste ${suffix}`;
 const date = new Date(Date.now() + 2 * 86400000).toLocaleDateString("en-CA", {
   timeZone: "America/Sao_Paulo",
 });
@@ -38,6 +40,16 @@ test.beforeAll(async () => {
     }),
   );
   await ensure(
+    await db
+      .from("services")
+      .insert({
+        id: sidExtra,
+        name: extraName,
+        price_cents: 2500,
+        duration_minutes: 30,
+      }),
+  );
+  await ensure(
     await db.from("professionals").insert({
       id: pid,
       name: "Profissional de teste",
@@ -46,9 +58,10 @@ test.beforeAll(async () => {
     }),
   );
   await ensure(
-    await db
-      .from("professional_services")
-      .insert({ professional_id: pid, service_id: sid }),
+    await db.from("professional_services").insert([
+      { professional_id: pid, service_id: sid },
+      { professional_id: pid, service_id: sidExtra },
+    ]),
   );
   await ensure(
     await db.from("working_hours").insert(
@@ -74,7 +87,16 @@ test.beforeAll(async () => {
       .eq("id", true),
   );
 });
-test("customer books, sees persistence, reschedules and cancels", async ({
+async function selectDay(dialog: Locator) {
+  const current = new Date()
+    .toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })
+    .slice(0, 7);
+  if (date.slice(0, 7) !== current)
+    await dialog.getByRole("button", { name: "Próximo mês" }).click();
+  await dialog.locator(`button[data-date="${date}"]`).click();
+  await dialog.locator(".slots-grid .slot").first().click();
+}
+test("customer books combined services, sees persistence, reschedules and cancels", async ({
   page,
 }) => {
   await page.goto("/");
@@ -83,13 +105,14 @@ test("customer books, sees persistence, reschedules and cancels", async ({
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText(serviceName, { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
-  await dialog.getByLabel("Escolha a data").fill(date);
-  await dialog.locator(".slot").first().click();
-  await dialog.getByLabel("Seu nome").fill("Cliente validação local");
+  await dialog.getByText(extraName, { exact: true }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
+  await selectDay(dialog);
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
+  await dialog.getByLabel("Seu nome completo").fill("Cliente validação local");
   await dialog.getByLabel("Telefone / WhatsApp").fill("11999998888");
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "Confirmar reserva" }).click();
   await expect(
@@ -98,7 +121,12 @@ test("customer books, sees persistence, reschedules and cancels", async ({
   const persisted = await db.from("bookings").select("*").eq("service_id", sid);
   expect(persisted.error).toBeNull();
   expect(persisted.data).toHaveLength(1);
-  expect(persisted.data![0].price_cents).toBe(4000);
+  expect(persisted.data![0].price_cents).toBe(6500);
+  expect(persisted.data![0].duration_minutes).toBe(60);
+  expect(persisted.data![0].service_items).toHaveLength(2);
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Salvar na agenda" }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.ics$/);
   await dialog.getByRole("link", { name: "Acompanhar minha reserva" }).click();
   await expect(page.getByText("Confirmado", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Remarcar horário" }).click();
@@ -270,8 +298,12 @@ test("admin login, editable content and prices, uploads and schedule conflicts",
   await expect(
     page.getByText("Um detalhe pensado para você.", { exact: true }),
   ).toBeVisible();
-  const card = page.locator("article").filter({ hasText: serviceName });
-  await expect(card.locator(".service-photo")).toHaveCSS(
+  await page
+    .locator("#servicos")
+    .getByRole("button", { name: new RegExp(serviceName) })
+    .click();
+  const card = page.locator("#service-detail").filter({ hasText: serviceName });
+  await expect(card.locator(".service-feature img")).toHaveCSS(
     "background-size",
     "cover",
   );
@@ -409,14 +441,14 @@ test("confirmation conflict stays visible after available slots refresh", async 
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText(serviceName, { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await dialog.getByText("Profissional de teste", { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
-  await dialog.getByLabel("Escolha a data").fill(date);
-  await dialog.locator(".slot").first().click();
-  await dialog.getByLabel("Seu nome").fill("Cliente conflito");
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
+  await selectDay(dialog);
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
+  await dialog.getByLabel("Seu nome completo").fill("Cliente conflito");
   await dialog.getByLabel("Telefone / WhatsApp").fill("11966665555");
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await dialog.getByRole("checkbox").check();
   await page.route("**/api/bookings", (route) =>
     route.fulfill({
@@ -429,8 +461,8 @@ test("confirmation conflict stays visible after available slots refresh", async 
     }),
   );
   await dialog.getByRole("button", { name: "Confirmar reserva" }).click();
-  await expect(dialog.getByLabel("Escolha a data")).toBeVisible();
-  await expect(dialog.locator(".slot").first()).toBeVisible();
+  await expect(dialog.locator(".booking-calendar")).toBeVisible();
+  await expect(dialog.locator(".slots-grid .slot").first()).toBeVisible();
   await expect(dialog.getByRole("alert")).toContainText(
     "Horário ocupado. Escolha outro.",
   );

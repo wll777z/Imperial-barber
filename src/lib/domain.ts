@@ -20,7 +20,10 @@ export type Professional = {
 export type BookingStatus = "confirmed" | "cancelled" | "completed" | "no_show";
 export type Slot = { startsAt: string; endsAt: string; professionalId: string };
 export type BookingInput = {
-  serviceId: string;
+  serviceId?: string;
+  serviceIds?: string[];
+  notes?: string;
+  requestKey?: string;
   professionalId: string | null;
   startsAt: string;
   customer: { name: string; phone: string; email?: string };
@@ -130,4 +133,11 @@ export type BookingView = {
   customerName: string;
   customerPhone: string;
   customerEmail: string | null;
+  notes?: string;
+  services?: {
+    id: string;
+    name: string;
+    priceCents: number;
+    durationMinutes: number;
+  }[];
 };

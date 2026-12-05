@@ -38,6 +38,7 @@ export async function GET(request: Request, ctx: Ctx) {
       const p = z
         .object({
           date: z.iso.date().nullable(),
+          days: z.enum(["1", "7"]),
           pro: z.uuid().nullable(),
           customer: z.uuid().nullable(),
           status: z
@@ -47,12 +48,14 @@ export async function GET(request: Request, ctx: Ctx) {
         })
         .parse({
           date: q.get("date") || null,
+          days: q.get("days") || "1",
           pro: q.get("professionalId") || null,
           customer: q.get("customerId") || null,
           status: q.get("status") || null,
           offset: q.get("offset") || 0,
         });
-      const { data, error } = await db.rpc("admin_list_bookings", {
+      const { data, error } = await db.rpc("admin_list_booking_range", {
+        p_days: Number(p.days),
         p_date: p.date,
         p_pro: p.pro,
         p_customer: p.customer,

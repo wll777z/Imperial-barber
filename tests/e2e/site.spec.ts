@@ -130,3 +130,23 @@ test("private admin rejects unauthenticated access", async ({
   const r = await request.get("/api/admin/bookings");
   expect(r.status()).toBe(401);
 });
+
+test("catalog selection opens booking with the chosen service", async ({
+  page,
+}) => {
+  await page.goto("/#servicos");
+  const catalog = page.locator("#servicos");
+  const beard = catalog.getByRole("button", { name: /^Barba R/ });
+  await beard.click();
+  await expect(beard).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    catalog.getByRole("heading", { name: "Barba", exact: true }),
+  ).toBeVisible();
+  await catalog.getByRole("button", { name: "Reservar horário" }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("checkbox", { name: /^Barba / }),
+  ).toBeChecked();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: /^Corte masculino/ }).check();
+  await expect(dialog.getByText(/2 serviço\(s\) · 50 min/)).toBeVisible();
+});
