@@ -198,8 +198,8 @@ function Dashboard() {
                 </div>
               </div>
               <p className="field-caption">
-                Reservas não canceladas. Faturamento considera somente
-                atendimentos concluídos, sem processamento de pagamento.
+                O gráfico mostra reservas não canceladas. A previsão de
+                faturamento soma reservas confirmadas e atendimentos concluídos.
               </p>
             </section>
             <section className="admin-card">
