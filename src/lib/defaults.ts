@@ -1,4 +1,19 @@
-import type { SiteSettings, Service, PublicContent } from "./domain";
+import type {
+  SiteSettings,
+  Service,
+  PublicContent,
+  Professional,
+} from "./domain";
+export const ruan = {
+  id: "5a2dd616-ffd8-48f9-934e-84415b890316",
+  name: "Ruan",
+  specialty: "Barbeiro",
+  imageUrl: null,
+  active: true,
+  sortOrder: 0,
+  serviceIds: [],
+} satisfies Professional;
+
 export const defaultSettings: SiteSettings = {
   topbarTagline: "PRECISÃO NO CORTE. PERSONALIDADE NO ESTILO.",
   heroSignatureTitle: "O SEU MELHOR VISUAL COMEÇA AQUI",
@@ -71,7 +86,8 @@ export const defaultSettings: SiteSettings = {
   address: "",
   phone: "",
   email: "",
-  instagram: "",
+  instagram: "https://www.instagram.com/_j.ncortes_/",
+  ownerProfessionalId: ruan.id,
   facebook: "",
   hoursText: "Horários e endereço em breve.",
   locationImage: "",
@@ -119,6 +135,6 @@ export const initialServices: Service[] = [
 export const unconfiguredContent: PublicContent = {
   settings: defaultSettings,
   services: initialServices,
-  professionals: [],
+  professionals: [ruan],
   configured: false,
 };

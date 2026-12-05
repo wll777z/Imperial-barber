@@ -1179,6 +1179,15 @@ footer {
   font-weight: 400;
   color: #8f897d;
 }
+.availability-picker {
+  border: 0;
+  margin: 0 0 1rem;
+  min-width: 0;
+  padding: 0;
+}
+.availability-picker > .text-button {
+  margin-top: .65rem;
+}
 .slots-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -2809,4 +2818,44 @@ footer {
     object-position: 48% 50%;
     transform-origin: 48% 50%;
   }
+}
+
+.booking-page {
+  margin: 0 auto;
+  max-width: 46rem;
+  padding: 1.25rem;
+}
+.booking-inline {
+  background: var(--paper, #faf8f0);
+  border-radius: 1rem;
+  color: var(--ink, #181812);
+  margin-top: 1rem;
+}
+
+.quick-booking {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.quick-booking .availability-picker {
+  margin-bottom: 0;
+}
+.work-instagram {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.65rem;
+  text-align: left;
+}
+.work-instagram img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.work-instagram small {
+  display: block;
+}
+.work-booking:has(.work-instagram) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
 }

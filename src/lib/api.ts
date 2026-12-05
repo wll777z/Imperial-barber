@@ -20,6 +20,8 @@ export class ApiError extends Error {
   }
 }
 export function errorResponse(e: unknown) {
+  if (e && typeof e === "object" && "code" in e && e.code === "23P01")
+    e = new ApiError("CONFLICT");
   const text =
     e instanceof Error
       ? e.message

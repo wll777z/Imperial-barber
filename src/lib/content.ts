@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { publicConfig } from "./supabase/server";
+import { publicConfig } from "./supabase/config";
 import { defaultSettings, unconfiguredContent } from "./defaults";
 import type { PublicContent, Service, Professional } from "./domain";
 export function mapService(r: Record<string, unknown>): Service {

@@ -95,6 +95,7 @@ export type SiteSettings = {
   phone: string;
   email: string;
   instagram: string;
+  ownerProfessionalId: string | null;
   facebook: string;
   hoursText: string;
   locationImage: string;

@@ -13,6 +13,7 @@ import {
 import { defaultSettings, initialServices } from "@/lib/defaults";
 import { validateUpload } from "@/lib/uploads";
 import { revalidatePath } from "next/cache";
+import { adminSlots } from "@/lib/admin-slots";
 type Ctx = { params: Promise<{ resource: string[] }> };
 async function resource(ctx: Ctx) {
   const r = (await ctx.params).resource;
@@ -29,6 +30,7 @@ export async function GET(request: Request, ctx: Ctx) {
     const { db } = await requireAdmin();
     const name = await resource(ctx);
     const q = new URL(request.url).searchParams;
+    if (name === "slots") return ok(await adminSlots(db, q));
     if (name === "overview") {
       const { data, error } = await db.rpc("admin_overview");
       check(error);
@@ -77,7 +79,11 @@ export async function GET(request: Request, ctx: Ctx) {
         .select("content")
         .single();
       check(error);
-      return ok({ ...defaultSettings, ...data?.content });
+      return ok({
+        ...defaultSettings,
+        ownerProfessionalId: null,
+        ...data?.content,
+      });
     }
     if (name === "schedule") {
       const id = idSchema.parse(q.get("professionalId"));
@@ -177,6 +183,21 @@ export async function POST(request: Request, ctx: Ctx) {
     }
     if (name === "settings") {
       const v = settingsSchema.parse(raw);
+      if (v.ownerProfessionalId === undefined) {
+        const { data, error } = await db
+          .from("site_settings")
+          .select("content")
+          .single();
+        check(error);
+        v.ownerProfessionalId = data?.content?.ownerProfessionalId ?? null;
+      } else if (v.ownerProfessionalId) {
+        const { count, error } = await db
+          .from("professionals")
+          .select("id", { head: true, count: "exact" })
+          .eq("id", v.ownerProfessionalId);
+        check(error);
+        if (!count) throw new ApiError("VALIDATION");
+      }
       if (v.bookingEnabled) {
         const { count, error } = await db
           .from("working_hours")

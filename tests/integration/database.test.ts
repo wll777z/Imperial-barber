@@ -90,6 +90,62 @@ describe("booking database behavior", () => {
     const r = await Promise.allSettled([book(start, null), book(start, null)]);
     expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
   });
+  it("shares capacity between the public calendar and the administrator", async () => {
+    const uid = "33333333-3333-4333-8333-333333333333";
+    await pool.query(
+      "insert into auth.users(id) values($1) on conflict do nothing",
+      [uid],
+    );
+    await pool.query("insert into admin_users(user_id) values($1)", [uid]);
+    await pool.query("update services set duration_minutes=60");
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await c.query("set local role authenticated");
+      await c.query("select set_config('request.jwt.claim.sub',$1,true)", [
+        uid,
+      ]);
+      const manual = c
+        .query("select admin_create_booking($1)", [input()])
+        .then(() => c.query("commit"))
+        .catch(async (error) => {
+          await c.query("rollback");
+          throw error;
+        });
+      const halfHour = new Date(Date.parse(start) + 30 * 60_000).toISOString();
+      const attempts = await Promise.allSettled([manual, book(halfHour)]);
+      expect(
+        attempts.filter((attempt) => attempt.status === "fulfilled"),
+      ).toHaveLength(1);
+      const { rows } = await pool.query(
+        "select id,starts_at,ends_at from bookings",
+      );
+      expect(rows).toHaveLength(1);
+      const appointment = rows[0];
+      const list = async () =>
+        (
+          await pool.query(
+            "select list_slots($1,$2,($3::timestamptz at time zone 'America/Sao_Paulo')::date) slots",
+            [sid, pid, start],
+          )
+        ).rows[0].slots as { startsAt: string }[];
+      const starts = (slots: { startsAt: string }[]) =>
+        slots.map((slot) => new Date(slot.startsAt).toISOString());
+      expect(starts(await list())).not.toContain(
+        appointment.starts_at.toISOString(),
+      );
+      expect(starts(await list())).toContain(appointment.ends_at.toISOString());
+      await pool.query("update bookings set status='cancelled' where id=$1", [
+        appointment.id,
+      ]);
+      expect(starts(await list())).toContain(
+        appointment.starts_at.toISOString(),
+      );
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+  });
   it("rejects a service crossing a block or the working day", async () => {
     await pool.query(
       `insert into schedule_blocks(professional_id,starts_at,ends_at,reason)values($1,$2,$3,'Pausa')`,
@@ -354,4 +410,52 @@ describe("booking database behavior", () => {
         expect(r.rows[0].allowed, role + ":" + signature).toBe(false);
       }
   });
+});
+
+it("adds Ruan once and links the public Instagram without granting admin access or hours", async () => {
+  const sql = readFileSync(
+    "supabase/migrations/010_ruan_owner_profile.sql",
+    "utf8",
+  );
+  await pool.query(sql);
+  await pool.query(sql);
+
+  const { rows } = await pool.query(`
+    select p.id, p.name, p.specialty, p.active, s.content->>'instagram' as instagram,
+      (select count(*)::int from admin_users) as administrators,
+      (select count(*)::int from working_hours where professional_id=p.id) as hours
+    from professionals p
+    join site_settings s on s.content->>'ownerProfessionalId'=p.id::text
+    where lower(trim(p.name))='ruan'
+  `);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({
+    name: "Ruan",
+    specialty: "Barbeiro",
+    active: true,
+    instagram: "https://www.instagram.com/_j.ncortes_/",
+    administrators: 0,
+    hours: 0,
+  });
+  expect(
+    (
+      await pool.query(
+        "select count(*)::int as n from professionals where lower(trim(name))='ruan'",
+      )
+    ).rows[0].n,
+  ).toBe(1);
+});
+
+it("keeps a previously registered Ruan and his configured details", async () => {
+  const id = "5ee47b87-503e-46b9-9ba2-c9b21171e8c7";
+  await pool.query(
+    "insert into professionals(id,name,specialty) values($1,'Ruan','Especialidade existente')",
+    [id],
+  );
+  await pool.query(
+    readFileSync("supabase/migrations/010_ruan_owner_profile.sql", "utf8"),
+  );
+  const { rows } = await pool.query(`select id,specialty from professionals
+    where id::text=(select content->>'ownerProfessionalId' from site_settings)`);
+  expect(rows).toEqual([{ id, specialty: "Especialidade existente" }]);
 });

@@ -3,7 +3,7 @@
 ## Projeto Supabase
 
 1. Crie um projeto Supabase de produção sob sua conta. Anote a URL, a anon key e a service role key usando a interface segura do provedor. Nunca envie essas chaves por chat nem as registre no Git. A service role fica somente no servidor.
-2. Use as mesmas três variáveis de `.env.example` no ambiente seguro da hospedagem Next.js. A URL e a anon key são públicas por definição; RLS protege os dados. A service role não pode receber prefixo `NEXT_PUBLIC_`.
+2. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY` no ambiente da hospedagem. As instalações legadas podem continuar usando `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`. Na Vercel, selecione **Production** e também **Preview** se for testar uma prévia, depois faça um novo deploy. A chave de servidor fica restrita ao servidor, sem prefixo `NEXT_PUBLIC_`.
 3. Aplique os arquivos SQL de `supabase/migrations`, em ordem, pelo SQL Editor, ou use `npx supabase link` e `npx supabase db push` após conferir que o projeto selecionado é o correto. Não execute reset ou testes destrutivos no projeto real. Teste primeiro em staging.
 4. Em Authentication, desabilite novos cadastros públicos. Configure a URL do site e redirects do domínio real. Crie o primeiro usuário administrativo usando o painel Authentication do Supabase, com senha escolhida pelo responsável e email confirmado conforme seu procedimento de acesso.
 5. Copie o UUID desse usuário e execute no SQL Editor, substituindo o marcador pelo UUID real:
@@ -15,7 +15,7 @@ insert into public.admin_users(user_id) values ('UUID-DO-USUARIO-AUTH');
 Somente um operador privilegiado deve conceder essa função. Não há endpoint de autopromoção, convite aberto ou senha de administrador padrão. Usuários Auth sem esse vínculo não entram no painel. Para recuperar uma senha, o operador pode emitir a recuperação pelo Supabase após validar a identidade do responsável.
 
 6. As migrações criam o bucket público `site-images`, com escrita restrita ao administrador, limite de 5 MB e formatos JPEG, PNG e WebP. Ele deve conter apenas imagens autorizadas para publicação, sem documentos privados. Não torne buckets de dados pessoais públicos.
-7. Entre em `/admin`, instale/revise o catálogo, adicione equipe real e serviços atendidos, configure jornadas/pausas e contatos. Revise o texto de privacidade, responsável e prazo de retenção. Só então abra a agenda nas configurações.
+7. Entre em `/admin`, instale/revise o catálogo, adicione equipe real e serviços atendidos, configure jornadas/pausas e contatos. A migração 010 cadastra Ruan na equipe e aponta o Instagram público para `@_j.ncortes_`. Em **Configurações**, os campos **Proprietário da barbearia** e **Instagram do proprietário** controlam a identificação pública. Em **Profissionais** e **Disponibilidade**, vincule os serviços reais e a jornada de Ruan. Revise o texto de privacidade, responsável e prazo de retenção. Só então abra a agenda nas configurações.
 
 ## Hospedagem Next.js
 

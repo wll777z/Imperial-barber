@@ -4,6 +4,41 @@ import { Plus, Trash2 } from "lucide-react";
 import type { SiteSettings } from "@/lib/domain";
 import { useAdmin, Feedback, ImageField, SaveButton } from "./ui";
 import { adminRequest } from "./client";
+function OwnerField({
+  value,
+  update,
+}: {
+  value: string | null;
+  update: (id: string | null) => void;
+}) {
+  const { data, error, loading } =
+    useAdmin<{ id: string; name: string }[]>("professionals");
+  return (
+    <>
+      <label className="field">
+        Proprietário da barbearia
+        <select
+          value={value || ""}
+          disabled={loading || !!error}
+          onChange={(e) => update(e.target.value || null)}
+        >
+          <option value="">Não selecionado</option>
+          {value &&
+            !data?.some((professional) => professional.id === value) && (
+              <option value={value}>Proprietário cadastrado</option>
+            )}
+          {data?.map((professional) => (
+            <option key={professional.id} value={professional.id}>
+              {professional.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Feedback error={error} />
+    </>
+  );
+}
+
 export default function ContentEditor({
   settingsOnly,
 }: {
@@ -78,7 +113,13 @@ export default function ContentEditor({
                 <div className="form-grid">
                   {text("phone", "WhatsApp com código do país (ex.: 5511…)")}
                   {text("email", "Email de contato")}
-                  {text("instagram", "Instagram · URL HTTPS")}
+                  {text("instagram", "Instagram do proprietário · URL HTTPS")}
+                  <OwnerField
+                    value={form.ownerProfessionalId}
+                    update={(ownerProfessionalId) =>
+                      patch({ ownerProfessionalId })
+                    }
+                  />
                   {text("facebook", "Facebook · URL HTTPS")}
                 </div>
                 {text("address", "Endereço completo")}
