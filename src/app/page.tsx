@@ -15,15 +15,15 @@ import {
   Quote,
 } from "lucide-react";
 import { getPublicContent } from "@/lib/content";
-import { formatMoney } from "@/lib/format";
 import { BookingLauncher } from "@/features/booking/wizard";
 import Header from "@/components/site/header";
 import Brand from "@/components/site/brand";
 import HeroVisual from "@/components/site/hero-visual";
 import PageMotion from "@/components/site/page-motion";
 import WorkGallery from "@/components/site/work-gallery";
+import ServiceShowcase from "@/components/site/service-showcase";
 import { workPhotos } from "@/lib/portfolio";
-import { publicPhoto, servicePhoto, sitePhotos } from "@/lib/site-media";
+import { publicPhoto, sitePhotos } from "@/lib/site-media";
 import "./imperial-home.css";
 export const dynamic = "force-dynamic";
 
@@ -118,44 +118,7 @@ export default async function Home() {
                 demonstrativos, sujeitos à configuração da barbearia.
               </p>
             )}
-            <div className="services-grid" data-reveal data-reveal-sequence>
-              {c.services.map((service) => {
-                const photo = servicePhoto(service);
-
-                return (
-                  <article className="service-card" key={service.id}>
-                    {photo && (
-                      <img
-                        className="service-photo"
-                        src={photo}
-                        alt=""
-                        width={78}
-                        height={78}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    )}
-                    <div className="service-card-content">
-                      <div>
-                        <h3>{service.name}</h3>
-                        <p>{service.description}</p>
-                      </div>
-                      <div className="service-meta">
-                        <span>{formatMoney(service.priceCents)}</span>
-                        <small>{service.durationMinutes} min</small>
-                      </div>
-                      <BookingLauncher
-                        content={c}
-                        serviceId={service.id}
-                        className="service-link"
-                      >
-                        {s.serviceCta}
-                      </BookingLauncher>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <ServiceShowcase content={c} />
             {c.services.length === 0 && (
               <p className="empty-state">
                 Nossos serviços estarão disponíveis em breve. Tente novamente
@@ -232,9 +195,17 @@ export default async function Home() {
                       <div>
                         <h3>{p.name}</h3>
                         <p>{p.specialty}</p>
-                        <BookingLauncher content={c} className="service-link">
-                          {s.teamCta} <ArrowUpRight size={16} />
-                        </BookingLauncher>
+                        {c.services.some((service) =>
+                          p.serviceIds.includes(service.id),
+                        ) && (
+                          <BookingLauncher
+                            content={c}
+                            professionalId={p.id}
+                            className="service-link"
+                          >
+                            {s.teamCta} <ArrowUpRight size={16} />
+                          </BookingLauncher>
+                        )}
                       </div>
                     </article>
                   ))}
@@ -325,6 +296,11 @@ export default async function Home() {
                 >
                   <Phone />
                   {s.phone}
+                </a>
+              )}
+              {s.instagram && (
+                <a href={s.instagram} target="_blank" rel="noopener noreferrer">
+                  <Camera /> Instagram da Imperial Barber
                 </a>
               )}
               {s.email && (

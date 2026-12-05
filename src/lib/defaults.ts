@@ -71,7 +71,7 @@ export const defaultSettings: SiteSettings = {
   address: "",
   phone: "",
   email: "",
-  instagram: "",
+  instagram: "https://www.instagram.com/_j.ncortes_/",
   facebook: "",
   hoursText: "Horários e endereço em breve.",
   locationImage: "",

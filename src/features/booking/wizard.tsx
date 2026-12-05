@@ -34,11 +34,13 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 export function BookingLauncher({
   content,
   serviceId,
+  professionalId,
   children,
   className = "button",
 }: {
   content: PublicContent;
   serviceId?: string;
+  professionalId?: string;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -52,6 +54,7 @@ export function BookingLauncher({
         <BookingDialog
           content={content}
           initialServiceId={serviceId}
+          initialProfessionalId={professionalId}
           onClose={() => setOpen(false)}
         />
       )}
@@ -61,19 +64,33 @@ export function BookingLauncher({
 function BookingDialog({
   content: c,
   initialServiceId,
+  initialProfessionalId,
   onClose,
 }: {
   content: PublicContent;
   initialServiceId?: string;
+  initialProfessionalId?: string;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [step, setStep] = useState(0);
-  const [serviceId, setServiceId] = useState(
-    initialServiceId || c.services[0]?.id || "",
+  const preferredProfessional = c.professionals.find(
+    (professional) => professional.id === initialProfessionalId,
   );
-  const [professionalId, setProfessionalId] = useState("");
+  const [serviceId, setServiceId] = useState(
+    initialServiceId ||
+      c.services.find((service) =>
+        preferredProfessional?.serviceIds.includes(service.id),
+      )?.id ||
+      c.services[0]?.id ||
+      "",
+  );
+  const [professionalId, setProfessionalId] = useState(
+    preferredProfessional?.serviceIds.includes(serviceId)
+      ? preferredProfessional.id
+      : "",
+  );
   const [date, setDate] = useState(todaySP());
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slot, setSlot] = useState("");
@@ -280,7 +297,15 @@ function BookingDialog({
                           checked={s.id === serviceId}
                           onChange={() => {
                             setServiceId(s.id);
-                            setProfessionalId("");
+                            setProfessionalId((current) => {
+                              return c.professionals.some(
+                                (p) =>
+                                  p.id === current &&
+                                  p.serviceIds.includes(s.id),
+                              )
+                                ? current
+                                : "";
+                            });
                             setSlot("");
                           }}
                         />
