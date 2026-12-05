@@ -21,3 +21,13 @@ export const todaySP = () =>
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+
+export function addCalendarDays(date: string, days: number) {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+export function brasiliaTimestamp(date: string, time: string) {
+  return new Date(`${date}T${time.slice(0, 5)}:00-03:00`).toISOString();
+}

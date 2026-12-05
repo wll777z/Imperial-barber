@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -19,6 +19,7 @@ import {
 import { useAdmin, Feedback, EditorDialog, SaveButton } from "./ui";
 import { adminRequest } from "./client";
 import Catalog from "./catalog";
+import { SlotPicker } from "@/features/booking/slot-picker";
 import Availability from "./availability";
 import ContentEditor from "./content-editor";
 export type RawService = {
@@ -355,10 +356,15 @@ function Agenda() {
             </select>
           </label>
         </div>
-        <button className="button" onClick={() => setCreate(true)}>
-          <Plus size={16} />
-          Novo agendamento
-        </button>
+        <div className="filters">
+          <a className="button button-muted" href="/admin/disponibilidade">
+            Bloquear horário
+          </a>
+          <button className="button" onClick={() => setCreate(true)}>
+            <Plus size={16} />
+            Novo agendamento
+          </button>
+        </div>
       </div>
       <Feedback error={error} loading={loading} />
       {data && (
@@ -379,6 +385,8 @@ function Agenda() {
       )}
       {create && (
         <ManualBooking
+          initialDate={date}
+          initialProfessional={pro}
           onClose={() => setCreate(false)}
           onSave={() => {
             setCreate(false);
@@ -400,6 +408,10 @@ function BookingEditor({
 }) {
   const [status, setStatus] = useState(b.status);
   const [newTime, setNewTime] = useState("");
+  const [newDate, setNewDate] = useState(todaySP());
+  const [rescheduling, setRescheduling] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -419,23 +431,27 @@ function BookingEditor({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (saving.current || (rescheduling && !newTime)) return;
           if (status === "cancelled" && !confirm("Cancelar esta reserva?"))
             return;
+          saving.current = true;
           setBusy(true);
+          setError("");
           try {
             await adminRequest("bookings", {
               id: b.id,
               data: {
                 status,
-                ...(newTime
-                  ? { startsAt: new Date(newTime + ":00-03:00").toISOString() }
-                  : {}),
+                ...(rescheduling ? { startsAt: newTime } : {}),
               },
             });
             onSave();
           } catch (e) {
             setError(e instanceof Error ? e.message : "Falha ao salvar.");
+            setNewTime("");
+            setRevision((n) => n + 1);
           } finally {
+            saving.current = false;
             setBusy(false);
           }
         }}
@@ -444,7 +460,11 @@ function BookingEditor({
           Status
           <select
             value={status}
-            onChange={(e) => setStatus(e.target.value as typeof status)}
+            onChange={(e) => {
+              setStatus(e.target.value as typeof status);
+              setRescheduling(false);
+              setNewTime("");
+            }}
           >
             {Object.entries(statusLabels).map(([k, v]) => (
               <option key={k} value={k}>
@@ -453,28 +473,52 @@ function BookingEditor({
             ))}
           </select>
         </label>
-        <label className="field">
-          Remarcar para (horário de Brasília)
-          <input
-            type="datetime-local"
-            value={newTime}
-            onChange={(e) => setNewTime(e.target.value)}
-          />
-        </label>
-        <p className="field-caption">
-          Deixe a data vazia para manter o horário. Preço e duração originais
-          serão preservados.
-        </p>
+        {status === "confirmed" && b.status === "confirmed" && (
+          <>
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={rescheduling}
+                disabled={busy}
+                onChange={(event) => {
+                  setRescheduling(event.target.checked);
+                  setNewTime("");
+                }}
+              />
+              Remarcar horário
+            </label>
+            {rescheduling && (
+              <SlotPicker
+                endpoint={`/api/admin/slots?bookingId=${b.id}`}
+                date={newDate}
+                onDateChange={setNewDate}
+                value={newTime}
+                onChange={setNewTime}
+                revision={revision}
+                disabled={busy}
+              />
+            )}
+          </>
+        )}
         <Feedback error={error} />
-        <SaveButton busy={busy} />
+        <button
+          className="button"
+          disabled={busy || (rescheduling && !newTime)}
+        >
+          {busy ? "Salvando…" : "Salvar alterações"}
+        </button>
       </form>
     </EditorDialog>
   );
 }
 function ManualBooking({
+  initialDate,
+  initialProfessional,
   onClose,
   onSave,
 }: {
+  initialDate: string;
+  initialProfessional: string;
   onClose: () => void;
   onSave: () => void;
 }) {
@@ -482,30 +526,46 @@ function ManualBooking({
   const { data: pros } = useAdmin<RawProfessional[]>("professionals");
   const [sid, setSid] = useState("");
   const [pid, setPid] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(
+    initialDate >= todaySP() ? initialDate : todaySP(),
+  );
+  const [slot, setSlot] = useState("");
+  const [revision, setRevision] = useState(0);
+  const saving = useRef(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
-    <EditorDialog title="Novo agendamento" onClose={onClose}>
+    <EditorDialog
+      title="Novo agendamento"
+      onClose={() => {
+        if (!saving.current) onClose();
+      }}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (saving.current || !slot) return;
+          saving.current = true;
           setBusy(true);
+          setError("");
           try {
             await adminRequest("booking-create", {
               serviceId: sid,
               professionalId: pid || null,
-              startsAt: new Date(date + ":00-03:00").toISOString(),
+              startsAt: slot,
               customer: { name, phone, email },
               consent: true,
             });
             onSave();
           } catch (e) {
             setError(e instanceof Error ? e.message : "Falha ao reservar.");
+            setSlot("");
+            setRevision((n) => n + 1);
           } finally {
+            saving.current = false;
             setBusy(false);
           }
         }}
@@ -514,10 +574,18 @@ function ManualBooking({
           Serviço
           <select
             required
+            disabled={busy}
             value={sid}
             onChange={(e) => {
-              setSid(e.target.value);
-              setPid("");
+              const serviceId = e.target.value;
+              setSid(serviceId);
+              const preferred = pros?.find(
+                (p) => p.id === initialProfessional && p.active,
+              );
+              setPid(
+                preferred?.serviceIds.includes(serviceId) ? preferred.id : "",
+              );
+              setSlot("");
             }}
           >
             <option value="">Selecione</option>
@@ -532,7 +600,14 @@ function ManualBooking({
         </label>
         <label className="field">
           Profissional
-          <select value={pid} onChange={(e) => setPid(e.target.value)}>
+          <select
+            value={pid}
+            disabled={busy}
+            onChange={(e) => {
+              setPid(e.target.value);
+              setSlot("");
+            }}
+          >
             <option value="">Qualquer disponível</option>
             {pros
               ?.filter((p) => p.active && p.serviceIds.includes(sid))
@@ -543,15 +618,17 @@ function ManualBooking({
               ))}
           </select>
         </label>
-        <label className="field">
-          Data e hora · Brasília
-          <input
-            type="datetime-local"
-            required
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
+        {sid && (
+          <SlotPicker
+            endpoint={`/api/admin/slots?serviceId=${sid}&professionalId=${pid}`}
+            date={date}
+            onDateChange={setDate}
+            value={slot}
+            onChange={setSlot}
+            revision={revision}
+            disabled={busy}
           />
-        </label>
+        )}
         <label className="field">
           Nome do cliente
           <input
@@ -582,7 +659,9 @@ function ManualBooking({
           disponibilidade e antecedência se aplicam.
         </p>
         <Feedback error={error} />
-        <SaveButton busy={busy} />
+        <button className="button" disabled={busy || !slot}>
+          {busy ? "Reservando…" : "Confirmar agendamento"}
+        </button>
       </form>
     </EditorDialog>
   );

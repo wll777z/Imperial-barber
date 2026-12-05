@@ -1179,6 +1179,15 @@ footer {
   font-weight: 400;
   color: #8f897d;
 }
+.availability-picker {
+  border: 0;
+  margin: 0 0 1rem;
+  min-width: 0;
+  padding: 0;
+}
+.availability-picker > .text-button {
+  margin-top: .65rem;
+}
 .slots-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -2809,4 +2818,16 @@ footer {
     object-position: 48% 50%;
     transform-origin: 48% 50%;
   }
+}
+
+.booking-page {
+  margin: 0 auto;
+  max-width: 46rem;
+  padding: 1.25rem;
+}
+.booking-inline {
+  background: var(--paper, #faf8f0);
+  border-radius: 1rem;
+  color: var(--ink, #181812);
+  margin-top: 1rem;
 }

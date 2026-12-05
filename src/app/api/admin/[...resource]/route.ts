@@ -13,6 +13,7 @@ import {
 import { defaultSettings, initialServices } from "@/lib/defaults";
 import { validateUpload } from "@/lib/uploads";
 import { revalidatePath } from "next/cache";
+import { adminSlots } from "@/lib/admin-slots";
 type Ctx = { params: Promise<{ resource: string[] }> };
 async function resource(ctx: Ctx) {
   const r = (await ctx.params).resource;
@@ -29,6 +30,7 @@ export async function GET(request: Request, ctx: Ctx) {
     const { db } = await requireAdmin();
     const name = await resource(ctx);
     const q = new URL(request.url).searchParams;
+    if (name === "slots") return ok(await adminSlots(db, q));
     if (name === "overview") {
       const { data, error } = await db.rpc("admin_overview");
       check(error);
