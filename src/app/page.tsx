@@ -99,6 +99,28 @@ export default async function Home() {
           </div>
         </section>
         <WorkGallery photos={workPhotos}>
+          {/^(https:\/\/(www\.)?instagram\.com\/_j\.ncortes_\/?)([?#].*)?$/i.test(
+            s.instagram,
+          ) && (
+            <a
+              className="work-instagram"
+              href={s.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src="/images/barbearia/instagram-jncortes.jpg"
+                width={40}
+                height={40}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <span>
+                Ver mais cortes no Instagram <small>@_j.ncortes_</small>
+              </span>
+            </a>
+          )}
           <BookingLauncher content={c} className="button">
             Agendar meu horário
           </BookingLauncher>

@@ -82,14 +82,11 @@ test("customer books, sees persistence, reschedules and cancels", async ({
     .getByRole("button", { name: "Agendar online", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByText(serviceName, { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByLabel("Serviço").selectOption({ label: serviceName });
   await dialog.getByLabel("Escolha a data").fill(date);
   await dialog.locator(".slot").first().click();
   await dialog.getByLabel("Seu nome").fill("Cliente validação local");
   await dialog.getByLabel("Telefone / WhatsApp").fill("11999998888");
-  await dialog.getByRole("button", { name: "Próximo" }).click();
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "Confirmar reserva" }).click();
   await expect(
@@ -408,15 +405,11 @@ test("confirmation conflict stays visible after available slots refresh", async 
     .getByRole("button", { name: "Agendar online", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByText(serviceName, { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
-  await dialog.getByText("Profissional de teste", { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByLabel("Serviço").selectOption({ label: serviceName });
   await dialog.getByLabel("Escolha a data").fill(date);
   await dialog.locator(".slot").first().click();
   await dialog.getByLabel("Seu nome").fill("Cliente conflito");
   await dialog.getByLabel("Telefone / WhatsApp").fill("11966665555");
-  await dialog.getByRole("button", { name: "Próximo" }).click();
   await dialog.getByRole("checkbox").check();
   await page.route("**/api/bookings", (route) =>
     route.fulfill({

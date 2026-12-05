@@ -3,7 +3,6 @@ import { useState, useRef, useEffect, useId } from "react";
 import {
   X,
   ArrowRight,
-  ArrowLeft,
   Check,
   CalendarDays,
   Scissors,
@@ -69,7 +68,6 @@ function BookingDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [step, setStep] = useState(0);
   const preferred = c.professionals.find((p) => p.id === initialProfessionalId);
   const [serviceId, setServiceId] = useState(
     initialServiceId ||
@@ -82,9 +80,9 @@ function BookingDialog({
   );
   const [date, setDate] = useState(todaySP());
   const [slot, setSlot] = useState("");
+  const [revision, setRevision] = useState(0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -94,7 +92,9 @@ function BookingDialog({
   const service = c.services.find((s) => s.id === serviceId);
   const pros = c.professionals.filter((p) => p.serviceIds.includes(serviceId));
   const ready = c.configured && c.settings.bookingEnabled;
-  const pro = c.professionals.find((p) => p.id === professionalId);
+  const chosenPro =
+    pros.find((p) => p.id === professionalId) ??
+    (pros.length === 1 ? pros[0] : undefined);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -105,19 +105,14 @@ function BookingDialog({
       document.body.style.overflow = prev;
     };
   }, []);
-  function next() {
-    setError("");
-    if (step === 2) {
-      const valid = customerSchema.safeParse({ name, phone, email });
-      if (!slot || !valid.success) {
-        setError("Escolha um horário e informe seu nome e telefone válidos.");
-        return;
-      }
-    }
-    setStep(step + 1);
-  }
-  async function confirm() {
+  async function confirm(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (submitting.current || !service || !slot || !consent || !ready) return;
+    const customer = customerSchema.safeParse({ name, phone });
+    if (!customer.success) {
+      setError("Confira seu nome e informe um telefone com DDD.");
+      return;
+    }
     submitting.current = true;
     setLoading(true);
     setError("");
@@ -127,9 +122,9 @@ function BookingDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           serviceId,
-          professionalId: professionalId || null,
+          professionalId: chosenPro?.id ?? null,
           startsAt: slot,
-          customer: { name, phone, email },
+          customer: customer.data,
           consent: true,
         }),
       });
@@ -141,7 +136,7 @@ function BookingDialog({
           : "Não foi possível confirmar a reserva.",
       );
       setSlot("");
-      setStep(2);
+      setRevision((n) => n + 1);
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -219,264 +214,158 @@ function BookingDialog({
             <Copy size={15} />
             {copied ? "Link copiado" : "Copiar link privado"}
           </button>
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
         </div>
       ) : (
-        <>
-          <ol className="wizard-steps">
-            {["Serviço", "Profissional", "Data e hora", "Confirmar"].map(
-              (label, i) => (
-                <li
-                  key={label}
-                  className={i === step ? "current" : i < step ? "done" : ""}
-                >
-                  <span>{i < step ? <Check size={14} /> : i + 1}</span>
-                  <small>{label}</small>
-                </li>
-              ),
-            )}
-          </ol>
+        <form className="quick-booking" onSubmit={confirm}>
+          <p className="field-caption">
+            Agende sem criar conta. Informe seu nome e WhatsApp para confirmar.
+          </p>
           {!ready && (
             <p className="notice">
               O agendamento ainda não está disponível. A barbearia está
               preparando sua agenda.
             </p>
           )}
-          <div className="wizard-body">
-            {step === 0 && (
-              <>
-                <h3>Como podemos cuidar de você?</h3>
-                <div className="choice-list">
-                  {c.services.map((s) => (
-                    <label
-                      className={`choice ${s.id === serviceId ? "selected" : ""}`}
-                      key={s.id}
-                    >
-                      <input
-                        type="radio"
-                        name="service"
-                        value={s.id}
-                        checked={s.id === serviceId}
-                        onChange={() => {
-                          setServiceId(s.id);
-                          setProfessionalId("");
-                          setSlot("");
-                        }}
-                      />
-                      <span>
-                        <strong>{s.name}</strong>
-                        <small>{s.description}</small>
-                      </span>
-                      <span className="choice-price">
-                        <strong>{formatMoney(s.priceCents)}</strong>
-                        <small>{s.durationMinutes} min</small>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </>
-            )}
-            {step === 1 && (
-              <>
-                <h3>Com quem você quer agendar?</h3>
-                {pros.length > 0 ? (
-                  <div className="choice-list">
-                    <label
-                      className={`choice ${!professionalId ? "selected" : ""}`}
-                    >
-                      <input
-                        type="radio"
-                        name="professional"
-                        checked={!professionalId}
-                        onChange={() => {
-                          setProfessionalId("");
-                          setSlot("");
-                        }}
-                      />
-                      <span>
-                        <strong>Qualquer profissional disponível</strong>
-                        <small>Encontre o melhor horário para você.</small>
-                      </span>
-                    </label>
-                    {pros.map((p) => (
-                      <label
-                        key={p.id}
-                        className={`choice ${professionalId === p.id ? "selected" : ""}`}
-                      >
-                        <input
-                          type="radio"
-                          name="professional"
-                          checked={professionalId === p.id}
-                          onChange={() => {
-                            setProfessionalId(p.id);
-                            setSlot("");
-                          }}
-                        />
-                        {p.imageUrl && (
-                          <img
-                            src={p.imageUrl}
-                            alt=""
-                            className="choice-avatar"
-                          />
-                        )}
-                        <span>
-                          <strong>{p.name}</strong>
-                          <small>{p.specialty}</small>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="empty-state">
-                    Os profissionais estarão disponíveis em breve.
-                  </p>
-                )}
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <h3>Escolha seu horário</h3>
-                <SlotPicker
-                  endpoint={`/api/slots?serviceId=${serviceId}&professionalId=${professionalId}`}
-                  date={date}
-                  onDateChange={setDate}
-                  value={slot}
-                  onChange={setSlot}
-                  horizonDays={c.settings.horizonDays}
-                />
-                <div className="customer-fields">
-                  <label className="field">
-                    Seu nome
-                    <input
-                      autoComplete="name"
-                      maxLength={120}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Como podemos chamar você?"
-                    />
-                  </label>
-                  <label className="field">
-                    Telefone / WhatsApp
-                    <input
-                      type="tel"
-                      autoComplete="tel"
-                      maxLength={25}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="(11) 99999-9999"
-                    />
-                  </label>
-                  <label className="field full-width">
-                    Email <span className="optional">(opcional)</span>
-                    <input
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="voce@exemplo.com"
-                    />
-                  </label>
-                </div>
-              </>
-            )}
-            {step === 3 && service && (
-              <>
-                <h3>Confira os detalhes.</h3>
-                <div className="booking-summary">
-                  <p>
-                    <Scissors size={18} />
-                    <span>
-                      {service.name}
-                      <small>{service.durationMinutes} minutos</small>
-                    </span>
-                    <strong>{formatMoney(service.priceCents)}</strong>
-                  </p>
-                  <p>
-                    <User size={18} />
-                    {pro?.name || "Profissional disponível"}
-                  </p>
-                  <p>
-                    <CalendarDays size={18} />
-                    {slot && formatAppointment(slot)}
-                  </p>
-                  <p>
-                    <User size={18} />
-                    {name} · {phone}
-                  </p>
-                </div>
-                <p className="field-caption">
-                  O horário é reservado ao confirmar.
-                </p>
-                <p className="field-caption">
-                  Pagamento no estabelecimento. Você pode cancelar ou remarcar
-                  até {c.settings.cancelHours} horas antes, pelo link privado da
-                  reserva.
-                </p>
-                <label className="consent">
-                  <input
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                  />
-                  <span>
-                    Concordo com o uso dos meus dados para este atendimento e
-                    com a{" "}
-                    <a
-                      href="/privacidade"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      política de privacidade
-                    </a>
-                    .
-                  </span>
-                </label>
-              </>
-            )}
-          </div>
-          <div role="alert" className="form-error">
-            {error}
-          </div>
-          <div className="dialog-footer">
-            {step > 0 ? (
-              <button
-                className="button button-muted"
-                onClick={() => {
-                  setStep(step - 1);
+          {c.services.length > 0 && (
+            <label className="field">
+              Serviço
+              <select
+                value={serviceId}
+                disabled={loading}
+                onChange={(event) => {
+                  setServiceId(event.target.value);
+                  setProfessionalId("");
+                  setSlot("");
                   setError("");
                 }}
+              >
+                {c.services.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {service && (
+            <p className="field-caption">
+              <strong>{formatMoney(service.priceCents)}</strong> ·{" "}
+              {service.durationMinutes} min
+              {pros.length === 1 && ` · ${pros[0].name}`}
+            </p>
+          )}
+          {pros.length > 1 && (
+            <label className="field">
+              Profissional
+              <select
+                value={chosenPro?.id ?? ""}
                 disabled={loading}
+                onChange={(event) => {
+                  setProfessionalId(event.target.value);
+                  setSlot("");
+                  setError("");
+                }}
               >
-                <ArrowLeft size={16} />
-                Voltar
-              </button>
-            ) : (
-              <span>Seu estilo começa aqui.</span>
-            )}
-            {step < 3 ? (
-              <button
-                className="button"
-                onClick={next}
-                disabled={
-                  !ready ||
-                  !service ||
-                  (step === 1 && !pros.length) ||
-                  (step === 2 && (!slot || loading))
-                }
-              >
-                Próximo <ArrowRight size={16} />
-              </button>
-            ) : (
-              <button
-                className="button"
-                onClick={confirm}
-                disabled={!consent || loading || !ready}
-              >
-                {loading ? "Confirmando…" : "Confirmar reserva"}
+                <option value="">Primeiro disponível</option>
+                {pros.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {ready && service && pros.length === 0 && (
+            <p className="empty-state">
+              Nenhum profissional disponível para este serviço.
+            </p>
+          )}
+          {ready && service && pros.length > 0 && (
+            <SlotPicker
+              endpoint={`/api/slots?serviceId=${service.id}&professionalId=${chosenPro?.id ?? ""}`}
+              date={date}
+              onDateChange={(day) => {
+                setDate(day);
+                setError("");
+              }}
+              value={slot}
+              onChange={(time) => {
+                setSlot(time);
+                setError("");
+              }}
+              horizonDays={c.settings.horizonDays}
+              revision={revision}
+              disabled={loading}
+            />
+          )}
+          {slot && (
+            <>
+              <div className="customer-fields">
+                <label className="field">
+                  Seu nome
+                  <input
+                    required
+                    autoComplete="name"
+                    maxLength={120}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Telefone / WhatsApp
+                  <input
+                    required
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={25}
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="(11) 99999-9999"
+                  />
+                </label>
+              </div>
+              <label className="consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(event) => setConsent(event.target.checked)}
+                />
+                <span>
+                  Concordo com a{" "}
+                  <a
+                    href="/privacidade"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    política de privacidade
+                  </a>{" "}
+                  e com o uso dos dados para meu atendimento.
+                </span>
+              </label>
+              <p className="field-caption">
+                {formatAppointment(slot)} · Pagamento na barbearia
+              </p>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
+          {slot && (
+            <div className="dialog-footer">
+              <button className="button" disabled={!consent || loading}>
+                {loading ? "Confirmando…" : "Confirmar reserva"}{" "}
                 <Check size={17} />
               </button>
-            )}
-          </div>
-        </>
+            </div>
+          )}
+        </form>
       )}
     </div>
   );

@@ -21,6 +21,9 @@ export function servicePhoto(
   if (custom) return custom;
   const name = service.name.toLocaleLowerCase("pt-BR").trim();
   // These clients illustrate haircut work, not beard services or staff portraits.
-  if (name === "corte masculino") return sitePhotos.fade;
+  if (["corte masculino", "corte degradê", "corte degrade"].includes(name))
+    return sitePhotos.fade;
+  if (name === "freestyle ou risco") return sitePhotos.design;
+  if (name === "luzes ou mechas") return sitePhotos.platinum;
   return null;
 }
