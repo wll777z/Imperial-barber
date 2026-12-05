@@ -106,13 +106,13 @@ test("customer books combined services, sees persistence, reschedules and cancel
   const dialog = page.getByRole("dialog");
   await dialog.getByText(serviceName, { exact: true }).click();
   await dialog.getByText(extraName, { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await selectDay(dialog);
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await dialog.getByLabel("Seu nome completo").fill("Cliente validação local");
   await dialog.getByLabel("Telefone / WhatsApp").fill("11999998888");
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "Confirmar reserva" }).click();
   await expect(
@@ -441,14 +441,14 @@ test("confirmation conflict stays visible after available slots refresh", async 
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText(serviceName, { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await dialog.getByText("Profissional de teste", { exact: true }).click();
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await selectDay(dialog);
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await dialog.getByLabel("Seu nome completo").fill("Cliente conflito");
   await dialog.getByLabel("Telefone / WhatsApp").fill("11966665555");
-  await dialog.getByRole("button", { name: "Próximo" }).click();
+  await dialog.getByRole("button", { name: "Próximo", exact: true }).click();
   await dialog.getByRole("checkbox").check();
   await page.route("**/api/bookings", (route) =>
     route.fulfill({
