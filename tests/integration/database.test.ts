@@ -355,3 +355,51 @@ describe("booking database behavior", () => {
       }
   });
 });
+
+it("adds Ruan once and links the public Instagram without granting admin access or hours", async () => {
+  const sql = readFileSync(
+    "supabase/migrations/010_ruan_owner_profile.sql",
+    "utf8",
+  );
+  await pool.query(sql);
+  await pool.query(sql);
+
+  const { rows } = await pool.query(`
+    select p.id, p.name, p.specialty, p.active, s.content->>'instagram' as instagram,
+      (select count(*)::int from admin_users) as administrators,
+      (select count(*)::int from working_hours where professional_id=p.id) as hours
+    from professionals p
+    join site_settings s on s.content->>'ownerProfessionalId'=p.id::text
+    where lower(trim(p.name))='ruan'
+  `);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({
+    name: "Ruan",
+    specialty: "Barbeiro",
+    active: true,
+    instagram: "https://www.instagram.com/_j.ncortes_/",
+    administrators: 0,
+    hours: 0,
+  });
+  expect(
+    (
+      await pool.query(
+        "select count(*)::int as n from professionals where lower(trim(name))='ruan'",
+      )
+    ).rows[0].n,
+  ).toBe(1);
+});
+
+it("keeps a previously registered Ruan and his configured details", async () => {
+  const id = "5ee47b87-503e-46b9-9ba2-c9b21171e8c7";
+  await pool.query(
+    "insert into professionals(id,name,specialty) values($1,'Ruan','Especialidade existente')",
+    [id],
+  );
+  await pool.query(
+    readFileSync("supabase/migrations/010_ruan_owner_profile.sql", "utf8"),
+  );
+  const { rows } = await pool.query(`select id,specialty from professionals
+    where id::text=(select content->>'ownerProfessionalId' from site_settings)`);
+  expect(rows).toEqual([{ id, specialty: "Especialidade existente" }]);
+});

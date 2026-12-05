@@ -34,11 +34,13 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 export function BookingLauncher({
   content,
   serviceId,
+  professionalId,
   children,
   className = "button",
 }: {
   content: PublicContent;
   serviceId?: string;
+  professionalId?: string;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -52,6 +54,7 @@ export function BookingLauncher({
         <BookingDialog
           content={content}
           initialServiceId={serviceId}
+          initialProfessionalId={professionalId}
           onClose={() => setOpen(false)}
         />
       )}
@@ -61,19 +64,27 @@ export function BookingLauncher({
 function BookingDialog({
   content: c,
   initialServiceId,
+  initialProfessionalId,
   onClose,
 }: {
   content: PublicContent;
   initialServiceId?: string;
+  initialProfessionalId?: string;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [step, setStep] = useState(0);
+  const preferred = c.professionals.find((p) => p.id === initialProfessionalId);
   const [serviceId, setServiceId] = useState(
-    initialServiceId || c.services[0]?.id || "",
+    initialServiceId ||
+      c.services.find((s) => preferred?.serviceIds.includes(s.id))?.id ||
+      c.services[0]?.id ||
+      "",
   );
-  const [professionalId, setProfessionalId] = useState("");
+  const [professionalId, setProfessionalId] = useState(
+    preferred?.serviceIds.includes(serviceId) ? preferred.id : "",
+  );
   const [date, setDate] = useState(todaySP());
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slot, setSlot] = useState("");

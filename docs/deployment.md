@@ -15,7 +15,7 @@ insert into public.admin_users(user_id) values ('UUID-DO-USUARIO-AUTH');
 Somente um operador privilegiado deve conceder essa função. Não há endpoint de autopromoção, convite aberto ou senha de administrador padrão. Usuários Auth sem esse vínculo não entram no painel. Para recuperar uma senha, o operador pode emitir a recuperação pelo Supabase após validar a identidade do responsável.
 
 6. As migrações criam o bucket público `site-images`, com escrita restrita ao administrador, limite de 5 MB e formatos JPEG, PNG e WebP. Ele deve conter apenas imagens autorizadas para publicação, sem documentos privados. Não torne buckets de dados pessoais públicos.
-7. Entre em `/admin`, instale/revise o catálogo, adicione equipe real e serviços atendidos, configure jornadas/pausas e contatos. Revise o texto de privacidade, responsável e prazo de retenção. Só então abra a agenda nas configurações.
+7. Entre em `/admin`, instale/revise o catálogo, adicione equipe real e serviços atendidos, configure jornadas/pausas e contatos. A migração 010 cadastra Ruan na equipe e aponta o Instagram público para `@_j.ncortes_`. Em **Configurações**, os campos **Proprietário da barbearia** e **Instagram do proprietário** controlam a identificação pública. Em **Profissionais** e **Disponibilidade**, vincule os serviços reais e a jornada de Ruan. Revise o texto de privacidade, responsável e prazo de retenção. Só então abra a agenda nas configurações.
 
 ## Hospedagem Next.js
 

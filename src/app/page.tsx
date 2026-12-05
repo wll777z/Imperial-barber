@@ -231,10 +231,35 @@ export default async function Home() {
                       )}
                       <div>
                         <h3>{p.name}</h3>
-                        <p>{p.specialty}</p>
-                        <BookingLauncher content={c} className="service-link">
-                          {s.teamCta} <ArrowUpRight size={16} />
-                        </BookingLauncher>
+                        <p>
+                          {p.id === s.ownerProfessionalId
+                            ? "Proprietário e barbeiro"
+                            : p.specialty}
+                        </p>
+                        {p.id === s.ownerProfessionalId && s.instagram && (
+                          <a
+                            className="service-link"
+                            href={s.instagram}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <Camera size={16} aria-hidden="true" /> Instagram do
+                            proprietário
+                          </a>
+                        )}
+                        {c.configured &&
+                          c.settings.bookingEnabled &&
+                          c.services.some((service) =>
+                            p.serviceIds.includes(service.id),
+                          ) && (
+                            <BookingLauncher
+                              content={c}
+                              professionalId={p.id}
+                              className="service-link"
+                            >
+                              {s.teamCta} <ArrowUpRight size={16} />
+                            </BookingLauncher>
+                          )}
                       </div>
                     </article>
                   ))}
@@ -362,9 +387,8 @@ export default async function Home() {
           </div>
           <div>
             <h4>Vamos conversar</h4>
-            {s.email ? (
-              <a href={`mailto:${s.email}`}>{s.email}</a>
-            ) : (
+            {s.email && <a href={`mailto:${s.email}`}>{s.email}</a>}
+            {!s.email && !s.instagram && !s.facebook && (
               <p>Contato em breve.</p>
             )}
             {s.instagram && (

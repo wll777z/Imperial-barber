@@ -167,6 +167,7 @@ export const settingsSchema = z
     address: z.string().max(400),
     phone: z.string().max(30),
     email: z.union([z.email(), z.literal("")]),
+    ownerProfessionalId: z.uuid().nullable().optional(),
     instagram: z.union([z.url().regex(/^https:\/\//), z.literal("")]),
     facebook: z.union([z.url().regex(/^https:\/\//), z.literal("")]),
     hoursText: z.string().max(300),

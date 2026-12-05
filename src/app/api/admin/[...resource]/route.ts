@@ -77,7 +77,11 @@ export async function GET(request: Request, ctx: Ctx) {
         .select("content")
         .single();
       check(error);
-      return ok({ ...defaultSettings, ...data?.content });
+      return ok({
+        ...defaultSettings,
+        ownerProfessionalId: null,
+        ...data?.content,
+      });
     }
     if (name === "schedule") {
       const id = idSchema.parse(q.get("professionalId"));
@@ -177,6 +181,21 @@ export async function POST(request: Request, ctx: Ctx) {
     }
     if (name === "settings") {
       const v = settingsSchema.parse(raw);
+      if (v.ownerProfessionalId === undefined) {
+        const { data, error } = await db
+          .from("site_settings")
+          .select("content")
+          .single();
+        check(error);
+        v.ownerProfessionalId = data?.content?.ownerProfessionalId ?? null;
+      } else if (v.ownerProfessionalId) {
+        const { count, error } = await db
+          .from("professionals")
+          .select("id", { head: true, count: "exact" })
+          .eq("id", v.ownerProfessionalId);
+        check(error);
+        if (!count) throw new ApiError("VALIDATION");
+      }
       if (v.bookingEnabled) {
         const { count, error } = await db
           .from("working_hours")

@@ -130,3 +130,19 @@ test("private admin rejects unauthenticated access", async ({
   const r = await request.get("/api/admin/bookings");
   expect(r.status()).toBe(401);
 });
+
+test("Ruan is displayed as the owner with the supplied Instagram", async ({
+  page,
+}) => {
+  await page.goto("/#equipe");
+  const team = page.locator("#equipe");
+  await expect(
+    team.getByRole("heading", { name: "Ruan", exact: true }),
+  ).toBeVisible();
+  await expect(
+    team.getByText("Proprietário e barbeiro", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    team.getByRole("link", { name: "Instagram do proprietário" }),
+  ).toHaveAttribute("href", "https://www.instagram.com/_j.ncortes_/");
+});

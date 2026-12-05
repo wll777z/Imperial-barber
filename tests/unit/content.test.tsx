@@ -4,6 +4,7 @@ import { defaultSettings, unconfiguredContent } from "@/lib/defaults";
 vi.mock("@/lib/content", () => ({
   getPublicContent: async () => ({
     ...unconfiguredContent,
+    professionals: [],
     settings: {
       ...defaultSettings,
       bookingImage: "/images/custom-booking.jpg",
