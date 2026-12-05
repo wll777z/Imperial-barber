@@ -1,12 +1,8 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-export function publicConfig() {
-  return {
-    url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  };
-}
+import { publicConfig } from "./config";
+
 export async function sessionClient() {
   const { url, key } = publicConfig();
   if (!url || !key) return null;

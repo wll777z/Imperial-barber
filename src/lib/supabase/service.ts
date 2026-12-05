@@ -1,9 +1,10 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { publicConfig, serverKey } from "./config";
+
 export function getServerConfig() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-    anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { url, key: anonKey } = publicConfig();
+  const serviceRoleKey = serverKey();
   if (!url || !anonKey || !serviceRoleKey) throw Error("UNAVAILABLE");
   return { url, anonKey, serviceRoleKey };
 }
