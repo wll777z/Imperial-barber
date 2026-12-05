@@ -486,3 +486,37 @@ describe("combined services", () => {
     }
   });
 });
+
+it("limits the weekly agenda to seven days and counts forecast revenue", async () => {
+  const user = "99999999-9999-4999-8999-999999999999";
+  await pool.query(
+    "insert into auth.users(id) values($1) on conflict do nothing",
+    [user],
+  );
+  await pool.query("insert into admin_users values($1)", [user]);
+  await book();
+  await book(new Date(Date.parse(start) + 8 * 86400000).toISOString());
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query("set local role authenticated");
+    await client.query("select set_config('request.jwt.claim.sub',$1,true)", [
+      user,
+    ]);
+    const week = await client.query(
+      "select admin_list_booking_range($1,null,null,null,0,7) agenda",
+      [start.slice(0, 10)],
+    );
+    expect(week.rows[0].agenda.total).toBe(1);
+    const overview = await client.query("select admin_overview() dashboard");
+    expect(overview.rows[0].dashboard.next).toHaveLength(2);
+    expect(overview.rows[0].dashboard.forecast).toMatchObject({
+      day: 0,
+      week: expect.any(Number),
+      month: expect.any(Number),
+    });
+  } finally {
+    await client.query("rollback");
+    client.release();
+  }
+});
